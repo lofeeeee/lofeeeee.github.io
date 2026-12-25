@@ -1,49 +1,55 @@
+// @ts-check
 (() => {
   'use strict';
 
   // ---------------------------------------------------------------------
   // DOM refs
   // ---------------------------------------------------------------------
-  const stage = document.getElementById('stage');
-  const bootLog = document.getElementById('bootLog');
-  const ringWrap = document.getElementById('ringWrap');
-  const nameHeading = document.getElementById('nameHeading');
-  const nameText = document.getElementById('nameText');
-  const introText = document.getElementById('introText');
-  const starsLayer = document.getElementById('starsLayer');
-  const shootersLayer = document.getElementById('shootersLayer');
-  const cometLayer = document.getElementById('cometLayer');
-  const bgTint = document.getElementById('bgTint');
-  const constellationOuter = document.getElementById('constellationOuter');
-  const constellationScale = document.getElementById('constellationScale');
-  const orbOpacityWrap = document.getElementById('orbOpacityWrap');
-  const idleRings = document.getElementById('idleRings');
-  const selRings = document.getElementById('selRings');
-  const techPlanetsLayer = document.getElementById('techPlanetsLayer');
-  const crystalsLayer = document.getElementById('crystalsLayer');
-  const satOrbit = document.getElementById('satOrbit');
-  const protostarsLayer = document.getElementById('protostarsLayer');
-  const moonIcon = document.getElementById('moonIcon');
-  const achToast = document.getElementById('achToast');
-  const achTitleEl = document.getElementById('achTitle');
-  const achDescEl = document.getElementById('achDesc');
-  const missionsRow = document.getElementById('missionsRow');
-  const openProjectsLink = document.getElementById('openProjectsLink');
-  const projectsOverlay = document.getElementById('projectsOverlay');
-  const projectsWindow = document.getElementById('projectsWindow');
-  const closeProjectsBtn = document.getElementById('closeProjectsBtn');
-  const termBody = document.getElementById('termBody');
-  const termCmdLine = document.getElementById('termCmdLine');
-  const typedCmdEl = document.getElementById('typedCmd');
-  const typingCursor = document.getElementById('typingCursor');
-  const projList = document.getElementById('projList');
-  const termInteractive = document.getElementById('termInteractive');
-  const termHistoryEl = document.getElementById('termHistory');
-  const termInput = document.getElementById('termInput');
-  const captionText = document.getElementById('captionText');
-  const kernelPanic = document.getElementById('kernelPanic');
-  const saver = document.getElementById('saver');
-  const warpLayer = document.getElementById('warpLayer');
+  /** An element that is always in index.html. @param {string} id @returns {HTMLElement} */
+  function $(id) {
+    const el = document.getElementById(id);
+    if (!el) throw new Error('index.html has no #' + id);
+    return el;
+  }
+  const stage = $('stage');
+  const bootLog = $('bootLog');
+  const ringWrap = $('ringWrap');
+  const nameHeading = $('nameHeading');
+  const nameText = $('nameText');
+  const introText = $('introText');
+  const starsLayer = $('starsLayer');
+  const shootersLayer = $('shootersLayer');
+  const cometLayer = $('cometLayer');
+  const constellationOuter = $('constellationOuter');
+  const constellationScale = $('constellationScale');
+  const constellationInner = /** @type {HTMLElement} */ (constellationScale.parentElement);
+  const screenProfile = $('screenProfile');
+  const idleRings = $('idleRings');
+  const selRings = $('selRings');
+  const techPlanetsLayer = $('techPlanetsLayer');
+  const crystalsLayer = $('crystalsLayer');
+  const satOrbit = $('satOrbit');
+  const protostarsLayer = $('protostarsLayer');
+  const moonIcon = $('moonIcon');
+  const achToast = $('achToast');
+  const achTitleEl = $('achTitle');
+  const achDescEl = $('achDesc');
+  const missionsRow = $('missionsRow');
+  const openProjectsLink = $('openProjectsLink');
+  const projectsOverlay = $('projectsOverlay');
+  const projectsWindow = $('projectsWindow');
+  const closeProjectsBtn = $('closeProjectsBtn');
+  const termBody = $('termBody');
+  const typedCmdEl = $('typedCmd');
+  const typingCursor = $('typingCursor');
+  const projList = $('projList');
+  const termInteractive = $('termInteractive');
+  const termHistoryEl = $('termHistory');
+  const termInput = /** @type {HTMLInputElement} */ ($('termInput'));
+  const captionText = $('captionText');
+  const kernelPanic = $('kernelPanic');
+  const saver = $('saver');
+  const warpLayer = $('warpLayer');
 
   // ---------------------------------------------------------------------
   // Data
@@ -338,19 +344,20 @@
   // ---------------------------------------------------------------------
   const state = {
     phase: '',
-    selected: null,
-    fading: false,
-    gen: 0,
-    novaId: null,
-    disco: false,
+    selected: /** @type {string | null} */ (null),
+    novaId: /** @type {string | null} */ (null),
     saverOn: false,
     panicOn: false,
     projOpen: false,
     idleMode: false,
   };
+  /** @type {Record<string, ReturnType<typeof setTimeout> | undefined>} */
   const timers = {};
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  /** @type {Record<string, boolean>} */
   const achDone = {};
+  const anime = /** @type {any} */ (window).anime;
+  const canAnimate = () => Boolean(anime) && !reduceMotion.matches;
 
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -359,6 +366,7 @@
   // ---------------------------------------------------------------------
   // Boot sequence
   // ---------------------------------------------------------------------
+  /** @type {{ tag: string, tagColor: string, text: string }[]} */
   let bootLines = [];
   let bootN = 0;
 
@@ -399,7 +407,7 @@
     txt.textContent = ln.text;
     div.append(tag, txt);
     bootLog.appendChild(div);
-    while (bootLog.children.length > bootMaxLines) bootLog.removeChild(bootLog.firstChild);
+    while (bootLog.children.length > bootMaxLines) bootLog.firstElementChild?.remove();
   }
 
   function tickBootLog(newBootN) {
@@ -415,8 +423,18 @@
     tickBootLog(bootN);
   }
 
+  // Any key, click or tap during the boot goes straight to the page.
+  function skipBoot() {
+    if (stage.dataset.phase !== '') return;
+    clearInterval(timers.boot);
+    clearTimeout(timers.bootEnd);
+    clearTimeout(timers.autoStart);
+    start();
+  }
+
   function runBoot() {
     clearInterval(timers.boot);
+    if (reduceMotion.matches) return start();
     bootLines = buildBootLines();
     bootN = 0;
     bootLog.dataset.hidden = 'false';
@@ -430,7 +448,7 @@
         clearInterval(timers.boot);
         bootN = BOOT.length;
         tickBootLog(bootN);
-        setTimeout(() => {
+        timers.bootEnd = setTimeout(() => {
           bootLog.dataset.hidden = 'true';
           ringWrap.dataset.shown = 'true';
           timers.autoStart = setTimeout(start, 1000);
@@ -447,6 +465,12 @@
   // ---------------------------------------------------------------------
   let launching = false;
 
+  /** @param {boolean} open */
+  function setDialog(open) {
+    state.projOpen = open;
+    screenProfile.inert = open; // focus and screen readers stay in the terminal
+  }
+
   function start() {
     if (launching) return;
     launching = true;
@@ -455,16 +479,16 @@
       stage.dataset.phase = 'profile';
       launching = false;
       startTyping();
-    }, 680);
+    }, reduceMotion.matches ? 0 : 680);
   }
 
   function reset() {
     stage.dataset.phase = '';
     launching = false;
     state.selected = null;
-    state.fading = false;
-    state.projOpen = false;
+    setDialog(false);
     projectsOverlay.hidden = true;
+    [...idleFadeTargets(), constellationOuter].forEach((el) => { el.style.opacity = ''; el.style.transform = ''; });
     nameText.textContent = '';
     introText.dataset.shown = 'false';
     renderConstellation();
@@ -474,27 +498,32 @@
   // ---------------------------------------------------------------------
   // Name typing + identity glitch
   // ---------------------------------------------------------------------
-  let curName = NAME;
   let typedN = 0;
 
   function startTyping() {
     clearInterval(timers.type);
+    clearTimeout(timers.typeStart);
+    clearTimeout(timers.intro);
     clearTimeout(timers.glitch);
-    curName = NAME;
     typedN = 0;
     introText.dataset.shown = 'false';
     nameText.textContent = '';
-    setTimeout(() => {
+    if (reduceMotion.matches) {
+      nameText.textContent = NAME;
+      introText.dataset.shown = 'true';
+      return;
+    }
+    timers.typeStart = setTimeout(() => {
       timers.type = setInterval(() => {
         typedN++;
-        nameText.textContent = curName.slice(0, typedN);
-        if (typedN >= curName.length) {
+        nameText.textContent = NAME.slice(0, typedN);
+        if (typedN >= NAME.length) {
           clearInterval(timers.type);
-          setTimeout(() => { introText.dataset.shown = 'true'; }, 400);
+          timers.intro = setTimeout(() => { introText.dataset.shown = 'true'; }, 400);
           scheduleGlitch();
         }
       }, 130);
-    }, 1000);
+    }, 500);
   }
 
   function scheduleGlitch() {
@@ -503,18 +532,20 @@
   }
 
   function runGlitch() {
-    const A = NAME, B = ALIAS, frames = [];
+    const A = NAME, B = ALIAS;
+    /** @type {{ s: string, n: number, dt: number }[]} */
+    const frames = [];
     for (let n = A.length - 1; n >= 0; n--) frames.push({ s: A, n, dt: 55 });
     for (let n = 1; n <= B.length; n++) frames.push({ s: B, n, dt: 100 });
     frames.push({ s: B, n: B.length, dt: 2600 });
     for (let n = B.length - 1; n >= 0; n--) frames.push({ s: B, n, dt: 55 });
     for (let n = 1; n <= A.length; n++) frames.push({ s: A, n, dt: 100 });
+    /** @param {number} i */
     const play = (i) => {
       if (stage.dataset.phase !== 'profile') return;
       if (i >= frames.length) return scheduleGlitch();
       const f = frames[i];
-      curName = f.s;
-      nameText.textContent = curName.slice(0, f.n);
+      nameText.textContent = f.s.slice(0, f.n);
       timers.glitch = setTimeout(() => play(i + 1), f.dt);
     };
     play(0);
@@ -532,8 +563,10 @@
   function svgNS(tag) { return document.createElementNS('http://www.w3.org/2000/svg', tag); }
 
   function buildCrystalBtn(cat) {
-    const btn = document.createElement('div');
+    const btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = 'crystalbtn';
+    btn.setAttribute('aria-pressed', 'false');
     btn.style.cssText = 'position:absolute; transform:translate(-50%,-54%) scale(1); transition:transform .6s cubic-bezier(.2,.8,.2,1), filter .3s ease; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:8px;';
     btn.addEventListener('click', (e) => { e.stopPropagation(); pick(cat.id); });
     btn.addEventListener('dblclick', (e) => { e.stopPropagation(); boom(cat.id); });
@@ -542,12 +575,10 @@
     iconWrap.style.cssText = 'position:relative; width:90px; height:90px; display:flex; align-items:center; justify-content:center;';
 
     const glow = document.createElement('div');
-    glow.className = 'gpu-anim';
     glow.style.cssText = 'position:absolute; left:50%; top:50%; width:150px; height:150px; border-radius:50%; background:radial-gradient(circle, ' + cat.glow + ', rgba(0,0,0,0) 70%); animation:corePulse 4s ease-in-out infinite; transform:translate(-50%,-50%);';
     iconWrap.appendChild(glow);
 
     const svg = svgNS('svg');
-    svg.setAttribute('class', 'gpu-anim');
     svg.setAttribute('viewBox', '0 0 100 100');
     svg.setAttribute('width', '90'); svg.setAttribute('height', '90');
     svg.style.cssText = 'position:relative; animation:spin ' + cat.spinDur + ' linear infinite;';
@@ -563,7 +594,7 @@
     iconWrap.appendChild(svg);
 
     const label = document.createElement('div');
-    label.style.cssText = 'font-family:\'JetBrains Mono\',monospace; font-size:10px; font-weight:700; letter-spacing:.26em; text-transform:uppercase; white-space:nowrap; color:' + cat.labelColor + '; text-shadow:0 2px 10px rgba(0,0,0,.9);';
+    label.style.cssText = 'font-family:\'JetBrains Mono\',monospace; font-size:calc(10px * var(--label-scale)); font-weight:700; letter-spacing:.2em; text-transform:uppercase; white-space:nowrap; color:' + cat.labelColor + '; text-shadow:0 2px 10px rgba(0,0,0,.9);';
     label.textContent = cat.label;
 
     btn.append(iconWrap, label);
@@ -572,11 +603,10 @@
 
   function buildTechPlanetsNode(selCat) {
     const wrap = document.createElement('div');
-    wrap.className = 'tech-cluster gpu-anim';
+    wrap.className = 'tech-cluster';
     wrap.dataset.catId = selCat.id;
 
     const spinWrap = document.createElement('div');
-    spinWrap.className = 'gpu-anim';
     spinWrap.style.cssText = 'position:absolute; inset:0; animation:spin 70s linear infinite;';
 
     const n = selCat.chips.length;
@@ -605,10 +635,8 @@
 
     items.forEach((tp) => {
       const posWrap = document.createElement('div');
-      posWrap.className = 'gpu-anim';
       posWrap.style.cssText = 'position:absolute; transform:rotate(' + tp.ang + ') translateX(' + tp.r + ');';
       const counter = document.createElement('div');
-      counter.className = 'gpu-anim';
       counter.style.animation = 'spinRev 70s linear infinite';
       const unrot = document.createElement('div');
       unrot.style.transform = 'rotate(' + tp.negAng + ')';
@@ -626,7 +654,7 @@
       const dotDiv = document.createElement('div');
       dotDiv.style.cssText = 'position:absolute; width:' + tp.d + 'px; height:' + tp.d + 'px; margin:calc(' + tp.d + 'px / -2); border-radius:50%; background:' + tp.bg + '; box-shadow:0 0 ' + tp.d + 'px ' + selCat.shadow + ';';
       const lbl = document.createElement('div');
-      lbl.style.cssText = 'position:absolute; left:calc(' + tp.d + 'px / 2 + 7px); top:-8px; font-family:\'JetBrains Mono\',monospace; font-size:11.5px; font-weight:500; white-space:nowrap; color:' + selCat.text + '; text-shadow:0 1px 8px rgba(0,0,0,.95);';
+      lbl.style.cssText = 'position:absolute; left:calc(' + tp.d + 'px / 2 + 7px); top:-8px; font-family:\'JetBrains Mono\',monospace; font-size:calc(11.5px * var(--label-scale)); font-weight:500; white-space:nowrap; color:' + selCat.text + '; text-shadow:0 1px 8px rgba(0,0,0,.95);';
       lbl.textContent = tp.name;
       link.append(dotDiv, lbl);
       unrot.appendChild(link);
@@ -639,6 +667,7 @@
     return wrap;
   }
 
+  /** @type {Record<string, HTMLElement>} */
   const techClusters = {};
 
   function initTechClusters() {
@@ -650,12 +679,12 @@
     });
   }
 
+  /** @type {ReturnType<typeof initConstellation> | null} */
   let crystalNodes = null;
 
   function initConstellation() {
     crystalsLayer.innerHTML = '';
     const orbit = document.createElement('div');
-    orbit.className = 'gpu-anim';
     orbit.style.cssText = 'position:absolute; left:0; top:0; animation:spin 26s linear infinite;';
 
     const arms = [];
@@ -665,15 +694,12 @@
     CATS.forEach((cat, i) => {
       const ang = i * 90;
       const arm = document.createElement('div');
-      arm.className = 'gpu-anim';
       arm.style.cssText = 'position:absolute; left:0; top:0; transform:rotate(' + ang + 'deg) translateX(222px); transition:transform .6s cubic-bezier(.2,.8,.2,1);';
 
       const unrot = document.createElement('div');
-      unrot.className = 'gpu-anim';
       unrot.style.cssText = 'position:absolute; left:0; top:0; transform:rotate(' + (-ang) + 'deg);';
 
       const counterSpin = document.createElement('div');
-      counterSpin.className = 'gpu-anim';
       counterSpin.style.cssText = 'position:absolute; left:0; top:0; animation:spinRev 26s linear infinite;';
 
       const { btn, iconWrap } = buildCrystalBtn(cat);
@@ -689,11 +715,11 @@
     });
 
     crystalsLayer.appendChild(orbit);
-    crystalNodes = { orbit, arms, btns, iconWraps };
+    return { arms, btns, iconWraps };
   }
 
   function renderConstellation() {
-    if (!crystalNodes) initConstellation();
+    const nodes = crystalNodes ??= initConstellation();
     if (!Object.keys(techClusters).length) initTechClusters();
 
     const sel = state.selected;
@@ -704,21 +730,20 @@
       const r = (sel && isSel) ? 0 : (sel ? 262 : 222);
       const scale = isSel ? 1.55 : 1;
       const ang = i * 90;
-      crystalNodes.arms[i].style.transform = 'rotate(' + ang + 'deg) translateX(' + r + 'px)';
-      crystalNodes.btns[i].style.transform = 'translate(-50%,-54%) scale(' + scale + ')';
+      nodes.arms[i].style.transform = 'rotate(' + ang + 'deg) translateX(' + r + 'px)';
+      nodes.btns[i].style.transform = 'translate(-50%,-54%) scale(' + scale + ')';
+
+      nodes.btns[i].setAttribute('aria-pressed', String(isSel));
 
       const cluster = techClusters[cat.id];
-      if (cluster) {
-        if (isSel) cluster.classList.add('active');
-        else cluster.classList.remove('active');
-      }
+      if (cluster) cluster.classList.toggle('active', isSel);
 
       const tint = document.getElementById('bgTint-' + cat.id);
       if (tint) tint.style.opacity = isSel ? '1' : '0';
     });
 
-    idleRings.style.opacity = sel ? 0 : 1;
-    selRings.style.opacity = sel ? 1 : 0;
+    idleRings.style.opacity = sel ? '0' : '1';
+    selRings.style.opacity = sel ? '1' : '0';
     captionText.textContent = selCat ? selCat.full : '';
   }
 
@@ -762,15 +787,15 @@
   // ---------------------------------------------------------------------
   function renderStars() {
     starsLayer.innerHTML = STARS.map((p) =>
-      '<div class="gpu-anim" style="position:absolute; left:' + p.x + '%; top:' + p.y + '%; --jx:' + p.jx + '; --jy:' + p.jy + '; animation:starMove ' + p.dur2 + ' linear infinite; animation-delay:' + p.delay + '; z-index:1;">' +
-        '<div class="gpu-anim star-core" style="width:' + p.s + 'px; height:' + p.s + 'px; background:' + p.c + '; clip-path:polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%); animation:starBlink ' + p.dur + ' ease-in-out infinite; animation-delay:' + p.delay + '; opacity:0;"></div>' +
+      '<div style="position:absolute; left:' + p.x + '%; top:' + p.y + '%; --jx:' + p.jx + '; --jy:' + p.jy + '; animation:starMove ' + p.dur2 + ' linear infinite; animation-delay:' + p.delay + '; z-index:1;">' +
+        '<div class="star-core" style="width:' + p.s + 'px; height:' + p.s + 'px; background:' + p.c + '; clip-path:polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%); animation:starBlink ' + p.dur + ' ease-in-out infinite; animation-delay:' + p.delay + '; opacity:0;"></div>' +
       '</div>'
     ).join('');
   }
 
   function renderShooters() {
     shootersLayer.innerHTML = SHOOTERS.map((sh) =>
-      '<div class="gpu-anim" style="position:absolute; left:' + sh.x + '%; top:' + sh.y + '%; --dx:' + sh.dx + '; --dy:' + sh.dy + '; animation:starfall ' + sh.dur + ' linear infinite; animation-delay:' + sh.delay + '; opacity:0; z-index:1;">' +
+      '<div style="position:absolute; left:' + sh.x + '%; top:' + sh.y + '%; --dx:' + sh.dx + '; --dy:' + sh.dy + '; animation:starfall ' + sh.dur + ' linear infinite; animation-delay:' + sh.delay + '; opacity:0; z-index:1;">' +
         '<div style="width:130px; height:2px; border-radius:2px; transform:rotate(' + sh.ang + '); transform-origin:left center; background:linear-gradient(90deg, rgba(255,255,255,.95), rgba(255,255,255,0)); filter:blur(.4px); box-shadow:0 0 8px rgba(255,255,255,.45);"></div>' +
       '</div>'
     ).join('');
@@ -778,7 +803,7 @@
 
   function renderMissions() {
     missionsRow.innerHTML = '<div class="missions-line"></div>' + MISSIONS.map((m) =>
-      '<div class="wp">' +
+      '<div class="wp" tabindex="0" role="group" aria-label="' + escapeHtml(m.yr + ', ' + m.co) + '">' +
         '<div class="wpcard"><div class="co">' + escapeHtml(m.co) + '</div><div class="role">' + escapeHtml(m.role) + '</div><div class="desc">' + escapeHtml(m.desc) + '</div></div>' +
         '<div class="dot" style="border-color:' + m.dot + '; box-shadow:0 0 8px ' + m.glow + ';"></div>' +
         '<div class="yr">' + escapeHtml(m.yr) + '</div>' +
@@ -791,7 +816,7 @@
     protostarsLayer.innerHTML = '';
     PROTOSTARS.forEach(([name, url], i) => {
       const orbit = document.createElement('div');
-      orbit.className = 'protostar gpu-anim';
+      orbit.className = 'protostar';
       orbit.style.setProperty('--r', '312px');
       orbit.style.animation = 'orbit2 ' + period + 's linear infinite -' + ((i * period) / PROTOSTARS.length + 20).toFixed(1) + 's';
       const btn = document.createElement('a');
@@ -823,7 +848,7 @@
 
   function renderWarpStars() {
     warpLayer.innerHTML = WARP_STARS.map((w) =>
-      '<div class="gpu-anim" style="position:absolute; --wa:' + w.a + '; animation:warp ' + w.dur + ' linear infinite; animation-delay:' + w.delay + ';"><div class="warpstar"></div></div>'
+      '<div style="position:absolute; --wa:' + w.a + '; animation:warp ' + w.dur + ' linear infinite; animation-delay:' + w.delay + ';"><div class="warpstar"></div></div>'
     ).join('');
   }
 
@@ -850,7 +875,23 @@
     stage.style.setProperty('--link-left', isMobile ? '16px' : 'auto');
     stage.style.setProperty('--kick-max', isMobile ? '62vw' : 'none');
     constellationScale.style.transform = 'scale(' + orbScale + ')';
+    // The page is scaled down on small screens; its labels are scaled back up.
+    stage.style.setProperty('--label-scale', Math.min(1.7, 1 / orbScale).toFixed(2));
+    placeMissionCards(vw);
+    checkDevtools();
     if (stage.dataset.phase === '') rebuildBootLog();
+  }
+
+  // Cards are centred on their dot; near an edge they shift to stay on screen.
+  /** @param {number} vw */
+  function placeMissionCards(vw) {
+    const cards = [...missionsRow.querySelectorAll('.wpcard')].map((el) => {
+      const card = /** @type {HTMLElement} */ (el);
+      const wp = /** @type {HTMLElement} */ (card.parentElement).getBoundingClientRect();
+      const left = wp.left + wp.width / 2 - card.offsetWidth / 2;
+      return { card, dx: Math.max(12, Math.min(left, vw - 12 - card.offsetWidth)) - left };
+    });
+    cards.forEach(({ card, dx }) => card.style.setProperty('--dx', dx.toFixed(1) + 'px'));
   }
 
   // ---------------------------------------------------------------------
@@ -870,7 +911,6 @@
     const c1 = kind === 'blue' ? '#7ab0ff' : '#ffffff';
     const c2 = kind === 'blue' ? 'rgba(90,140,255,.65)' : 'rgba(160,190,255,.5)';
     const outer = document.createElement('div');
-    outer.className = 'gpu-anim';
     outer.style.cssText = 'position:absolute; right:-12%; top:' + y + '; z-index:7; animation:cometfly 6.5s linear forwards;';
     outer.addEventListener('animationend', () => { cometLayer.innerHTML = ''; scheduleComet(); });
     const clickPad = document.createElement('div');
@@ -901,7 +941,7 @@
     achTitleEl.textContent = title;
     achDescEl.textContent = desc;
     achToast.hidden = false;
-    if (window.anime) {
+    if (canAnimate()) {
       anime.remove(achToast);
       anime({
         targets: achToast,
@@ -915,7 +955,7 @@
     }
     clearTimeout(timers.ach);
     timers.ach = setTimeout(() => {
-      if (window.anime) {
+      if (canAnimate()) {
         anime({
           targets: achToast,
           translateY: '-16px',
@@ -935,6 +975,7 @@
   // ---------------------------------------------------------------------
   // Projects terminal
   // ---------------------------------------------------------------------
+  /** @type {{ cmd: string, out: string, color: string }[]} */
   let termHistory = [];
 
   function renderTermHistory() {
@@ -957,22 +998,38 @@
     });
   }
 
-  // "Next.js" must match "Next.js 16", "Elysia JS" must match "ElysiaJS"/"Elysia.js"
-  function techKey(s) { return s.toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  // One key for every spelling: "Elysia JS", "ElysiaJS" and "Elysia.js".
+  /** @param {string} text */
+  function techKey(text) { return text.toLowerCase().replace(/[^a-z0-9]/g, ''); }
 
-  function projectsUsing(name) {
-    const key = techKey(name);
-    const word = new RegExp('\\b' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
-    return PROJECTS.filter((p) => p.tech.some(([label]) => techKey(label).startsWith(key)) || word.test(p.desc));
+  // Does a project label name this technology? Labels may join two ("Python + ffmpeg")
+  // or end in a version ("Next.js 16"). A longer name is another thing: "Go" is not
+  // "Godot", and "React" is not "React Native".
+  /** @param {string} label @param {string} name */
+  function usesTech(label, name) {
+    const names = name.split(' / ').map(techKey);
+    return label.split(/ [+/] /).some((part) => names.includes(techKey(part.replace(/ v?\d[\d.]*$/, ''))));
   }
 
-  function renderProjectsList(list = PROJECTS, hlKey = null, footer = null) {
+  /** @param {string} name */
+  function projectsUsing(name) {
+    // Not \b: it needs a letter or digit at the edge, so it never matches "C++" or "C#".
+    const word = new RegExp('(?<![\\w.])' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\w)');
+    return PROJECTS.filter((p) => p.tech.some(([label]) => usesTech(label, name)) || word.test(p.desc));
+  }
+
+  /**
+   * @param {typeof PROJECTS} list
+   * @param {string | null} highlight
+   * @param {{ note: string, url: string } | null} footer
+   */
+  function renderProjectsList(list = PROJECTS, highlight = null, footer = null) {
     let html = list.map((pr) =>
       '<div class="proj-item">' +
         '<div class="row1"><a href="' + pr.link + '" target="_blank" rel="noopener">' + escapeHtml(pr.name) + '</a><span class="status">' + escapeHtml(pr.status) + '</span></div>' +
         '<div class="desc">' + escapeHtml(pr.desc) + '</div>' +
         '<div class="techrow">' + pr.tech.map(([label, cat]) =>
-          '<span class="tech' + (hlKey && techKey(label).startsWith(hlKey) ? ' hit' : '') + '"><span class="swatch" style="background:' + DOT[cat] + '; box-shadow:0 0 7px ' + DOT[cat] + ';"></span>' + escapeHtml(label) + '</span>'
+          '<span class="tech' + (highlight && usesTech(label, highlight) ? ' hit' : '') + '"><span class="swatch" style="background:' + DOT[/** @type {keyof typeof DOT} */ (cat)] + '; box-shadow:0 0 7px ' + DOT[/** @type {keyof typeof DOT} */ (cat)] + ';"></span>' + escapeHtml(label) + '</span>'
         ).join('') + '</div>' +
       '</div>'
     ).join('');
@@ -984,14 +1041,19 @@
     projList.innerHTML = html;
   }
 
+  /** @type {Element | null} */
+  let dialogOpener = null;
+
   // opens the terminal, auto-types `cmdText`, then calls `show()` to fill the output
   function runAutoCommand(cmdText, show) {
     clearInterval(timers.term);
     clearTimeout(timers.termStart);
     clearTimeout(timers.termShow);
-    state.projOpen = true;
+    if (!state.projOpen) dialogOpener = document.activeElement;
+    setDialog(true);
     projectsOverlay.hidden = false;
-    if (window.anime) {
+    closeProjectsBtn.focus({ preventScroll: true });
+    if (canAnimate()) {
       anime.remove([projectsOverlay, projectsWindow]);
       anime({ targets: projectsOverlay, opacity: [0, 1], duration: 250, easing: 'easeOutQuad' });
       anime({ targets: projectsWindow, scale: [0.94, 1], translateY: [14, 0], opacity: [0, 1], duration: 320, easing: 'easeOutCubic' });
@@ -1003,6 +1065,32 @@
     renderTermHistory();
     termInput.value = '';
     typedCmdEl.textContent = '';
+    const finish = () => {
+      typingCursor.hidden = true;
+      show();
+      projList.hidden = false;
+      if (canAnimate()) {
+        const items = projList.querySelectorAll('.proj-item');
+        if (items.length) {
+          anime({
+            targets: items,
+            opacity: [0, 1],
+            translateX: [-8, 0],
+            delay: anime.stagger(40),
+            duration: 350,
+            easing: 'easeOutCubic'
+          });
+        }
+      }
+      termInteractive.hidden = false;
+      termInput.focus({ preventScroll: true });
+      termBody.scrollTop = termBody.scrollHeight;
+    };
+    if (reduceMotion.matches) {
+      typedCmdEl.textContent = cmdText;
+      finish();
+      return;
+    }
     let n = 0;
     timers.termStart = setTimeout(() => {
       timers.term = setInterval(() => {
@@ -1010,27 +1098,7 @@
         typedCmdEl.textContent = cmdText.slice(0, n);
         if (n >= cmdText.length) {
           clearInterval(timers.term);
-          timers.termShow = setTimeout(() => {
-            typingCursor.hidden = true;
-            show();
-            projList.hidden = false;
-            if (window.anime) {
-              const items = projList.querySelectorAll('.proj-item');
-              if (items.length) {
-                anime({
-                  targets: items,
-                  opacity: [0, 1],
-                  translateX: [-8, 0],
-                  delay: anime.stagger(40),
-                  duration: 350,
-                  easing: 'easeOutCubic'
-                });
-              }
-            }
-            termInteractive.hidden = false;
-            termInput.focus({ preventScroll: true });
-            termBody.scrollTop = termBody.scrollHeight;
-          }, 320);
+          timers.termShow = setTimeout(finish, 320);
         }
       }, 55);
     }, 350);
@@ -1043,7 +1111,7 @@
 
   function openTech(name, url, emptyNote) {
     const hits = projectsUsing(name);
-    runAutoCommand('grep -ril "' + name + '" ~/projects', () => renderProjectsList(hits, techKey(name), {
+    runAutoCommand('grep -ril "' + name + '" ~/projects', () => renderProjectsList(hits, name, {
       note: hits.length
         ? hits.length + ' project' + (hits.length > 1 ? 's' : '') + ' orbit ' + name + '.'
         : (emptyNote || 'no public repo uses ' + name + ' yet - it lives in the day job and private work.'),
@@ -1056,8 +1124,10 @@
     clearInterval(timers.term);
     clearTimeout(timers.termStart);
     clearTimeout(timers.termShow);
-    state.projOpen = false;
-    if (window.anime) {
+    setDialog(false);
+    if (dialogOpener instanceof HTMLElement) dialogOpener.focus({ preventScroll: true });
+    if (canAnimate()) {
+      anime.remove([projectsOverlay, projectsWindow]);
       anime({
         targets: projectsWindow,
         scale: 0.95,
@@ -1078,6 +1148,7 @@
   }
 
   // survives `clear`, like bash
+  /** @type {string[]} */
   const cmdLog = [];
   let cmdLogIdx = 0;
 
@@ -1100,6 +1171,7 @@
     const tokens = v.replace(/^\s+/, '').split(/\s+/);
     const cur = tokens[tokens.length - 1];
     const bin = tokens[0];
+    /** @type {string[]} */
     let pool;
     if (tokens.length === 1) pool = TERM_COMMANDS;
     else if (bin === 'git') pool = ['log', 'status'];
@@ -1122,14 +1194,16 @@
   }
 
   function timeAgo(date) {
-    const s = Math.max(1, Math.round((Date.now() - date) / 1000));
+    const s = Math.max(1, Math.round((Date.now() - date.getTime()) / 1000));
     const steps = [[31536000, 'year'], [2592000, 'month'], [604800, 'week'], [86400, 'day'], [3600, 'hour'], [60, 'minute'], [1, 'second']];
-    for (const [secs, unit] of steps) {
+    for (const [secs, unit] of /** @type {[number, string][]} */ (steps)) {
       if (s >= secs) { const n = Math.floor(s / secs); return n + ' ' + unit + (n > 1 ? 's' : '') + ' ago'; }
     }
     return 'just now';
   }
 
+  /** @typedef {{ repo: string, sha: string, msg: string, date: Date }} Commit */
+  /** @type {Commit[] | null} */
   let commitCache = null;
   async function fetchCommits() {
     if (commitCache) return commitCache;
@@ -1137,14 +1211,14 @@
       const res = await fetch('https://api.github.com/repos/lofeeeee/' + repo + '/commits?per_page=5');
       if (!res.ok) throw new Error(res.status === 403 || res.status === 429 ? 'rate limited by api.github.com' : 'HTTP ' + res.status);
       const commits = await res.json();
-      return commits.map((c) => ({
+      return commits.map((/** @type {any} */ c) => ({
         repo,
         sha: c.sha.slice(0, 7),
         msg: (c.commit.message || '').split('\n')[0],
         date: new Date((c.commit.author || c.commit.committer).date),
       }));
     }));
-    commitCache = lists.flat().sort((a, b) => b.date - a.date).slice(0, 10);
+    commitCache = /** @type {Commit[]} */ (lists.flat()).sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 10);
     return commitCache;
   }
 
@@ -1176,8 +1250,10 @@
   function curlResume(cmd) {
     asyncOutput(cmd, '  % Total    % Received   Speed\n  0     0    0     0      --:--', () => fetch('resume.pdf', { method: 'HEAD' }).then(
       (res) => {
-        if (!res.ok) return ['curl: (22) The requested URL returned error: ' + res.status, '#f87171'];
-        const kb = Math.max(1, Math.round((+res.headers.get('content-length') || 0) / 1024));
+        // A host that answers every path with a page has no resume either.
+        const isPdf = (res.headers.get('content-type') || '').includes('pdf');
+        if (!res.ok || !isPdf) return ['curl: (22) The requested URL returned error: ' + (res.ok ? 404 : res.status) + '\nhint: ask for it at https://www.linkedin.com/in/marco-antonio-n/', '#f87171'];
+        const kb = Math.max(1, Math.round((Number(res.headers.get('content-length')) || 0) / 1024));
         const a = document.createElement('a');
         a.href = 'resume.pdf';
         a.download = 'marco-antonio-resume.pdf';
@@ -1190,6 +1266,11 @@
     ));
   }
 
+  // Own keys only: `cat constructor` is not a file.
+  /** @template {object} T @param {T} obj @param {PropertyKey} key @returns {key is keyof T} */
+  function isKey(obj, key) { return Object.hasOwn(/** @type {object} */ (obj), key); }
+
+  /** @param {string} raw */
   function runTermCommand(raw) {
     const cmd = (raw || '').trim();
     if (cmd === '') return;
@@ -1236,14 +1317,15 @@
       const file = tokens[1];
       if (!file) return done('usage: cat FILE   (try: ls)');
       if (file === 'resume.pdf') return done('cat: resume.pdf: binary file - try `curl resume.pdf`', '#f87171');
-      if (TERM_FILES[file]) return done(CMDS[TERM_FILES[file]]);
+      if (isKey(TERM_FILES, file)) return done(CMDS[/** @type {keyof typeof CMDS} */ (TERM_FILES[file])]);
       return done('cat: ' + file + ': No such file or directory', '#f87171');
     }
     if (bin === 'grep') {
       const pattern = tokens.slice(1).filter((t) => !t.startsWith('-') && !t.startsWith('~')).join(' ').replace(/^["']|["']$/g, '');
       if (!pattern) return done('usage: grep PATTERN ~/projects', '#f87171');
       const key = techKey(pattern);
-      const hits = PROJECTS.filter((p) => p.tech.some(([l]) => techKey(l).includes(key)) || p.desc.toLowerCase().includes(pattern.toLowerCase()));
+      // A pattern of symbols only has an empty key, which would match every label.
+      const hits = PROJECTS.filter((p) => (key && p.tech.some(([l]) => techKey(l).includes(key))) || p.desc.toLowerCase().includes(pattern.toLowerCase()));
       return done(hits.length ? hits.map((p) => '~/projects/' + p.name).join('\n') : '(no matches)', hits.length ? '#c8c8cc' : '#8a8a92');
     }
     if (bin === 'git') {
@@ -1263,14 +1345,15 @@
     if (bin === 'echo') return done(arg);
     if (cmd === 'uname -a' || cmd === 'uname') return done('Linux prodnode-01 6.9.4-2-lts #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux');
     if (cmd === 'history') return done(cmdLog.map((c, i) => '  ' + (i + 1) + '  ' + c).join('\n'));
-    if (Object.hasOwn(CMDS, cmd)) return done(CMDS[cmd], '#9a9aa2');
+    if (isKey(CMDS, cmd)) return done(CMDS[cmd], '#9a9aa2');
     return done('bash: ' + bin + ': command not found', '#f87171');
   }
 
+  /** @param {KeyboardEvent} e */
   function handleTermKey(e) {
     if (e.key === 'ArrowUp') { e.preventDefault(); walkHistory(-1); return; }
     if (e.key === 'ArrowDown') { e.preventDefault(); walkHistory(1); return; }
-    if (e.key === 'Tab') { e.preventDefault(); completeTab(); return; }
+    if (e.key === 'Tab' && !e.shiftKey && termInput.value.trim()) { e.preventDefault(); completeTab(); return; }
     if (e.key !== 'Enter') return;
     runTermCommand(termInput.value || '');
   }
@@ -1287,7 +1370,10 @@
       nameN = 0;
       state.panicOn = true;
       state.saverOn = false;
-      state.projOpen = false;
+      setDialog(false);
+      clearInterval(timers.term);
+      clearTimeout(timers.termStart);
+      clearTimeout(timers.termShow);
       kernelPanic.hidden = false;
       saver.hidden = true;
       projectsOverlay.hidden = true;
@@ -1304,13 +1390,13 @@
   // Idle ambient mode & screensaver
   // ---------------------------------------------------------------------
   function idleFadeTargets() {
-    return [document.querySelector('.identity'), document.querySelector('.links'), document.querySelector('.missions-row').parentElement, captionText];
+    return /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.identity, .links, .missions'), captionText]);
   }
 
   function enterIdle() {
-    if (state.idleMode || stage.dataset.phase !== 'profile' || reduceMotion.matches) return;
+    if (state.idleMode || document.hidden || state.projOpen || stage.dataset.phase !== 'profile' || reduceMotion.matches) return;
     state.idleMode = true;
-    if (window.anime) {
+    if (canAnimate()) {
       // stop any in-flight leave animation so the two can't race
       anime.remove(idleFadeTargets());
       anime.remove(constellationOuter);
@@ -1326,21 +1412,13 @@
         duration: 1600,
         easing: 'easeInOutSine'
       });
-      if (crystalNodes && crystalNodes.arms) {
-        anime({
-          targets: crystalNodes.arms,
-          duration: 1800,
-          delay: anime.stagger(120),
-          easing: 'easeInOutQuad'
-        });
-      }
     }
   }
 
   function leaveIdle() {
     if (!state.idleMode) return;
     state.idleMode = false;
-    if (window.anime) {
+    if (canAnimate()) {
       // the enter animation may have stalled while the tab was hidden (rAF paused);
       // kill it or it resumes and finishes after this one, leaving things dimmed
       anime.remove(idleFadeTargets());
@@ -1360,14 +1438,19 @@
     }
   }
 
+  // mousemove fires up to 1,000 times a second; twice a second is enough here.
+  let lastReset = -Infinity;
   function resetIdle() {
+    const now = performance.now();
+    if (now - lastReset < 500 && !state.idleMode && !state.saverOn) return;
+    lastReset = now;
     clearTimeout(timers.idle);
     clearTimeout(timers.ambientIdle);
     leaveIdle();
     if (state.saverOn) { state.saverOn = false; saver.hidden = true; }
     timers.ambientIdle = setTimeout(enterIdle, 14000);
     timers.idle = setTimeout(() => {
-      if (stage.dataset.phase === 'profile' && !state.panicOn && !reduceMotion.matches) {
+      if (stage.dataset.phase === 'profile' && !document.hidden && !state.projOpen && !state.panicOn && !reduceMotion.matches) {
         state.saverOn = true;
         saver.hidden = false;
       }
@@ -1383,20 +1466,25 @@
   // Easter eggs: konami, right-click, devtools
   // ---------------------------------------------------------------------
   const konamiSeq = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  /** @type {string[]} */
   let keyBuf = [];
   let rcCount = 0;
 
+  /** @param {KeyboardEvent} e */
   function onKeyDown(e) {
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) skipBoot();
+    if (e.key === 'Escape') {
+      if (state.projOpen) closeProjects();
+      else deselect();
+    }
     keyBuf.push(e.key);
     if (keyBuf.length > 10) keyBuf.shift();
     if (keyBuf.length === 10 && konamiSeq.every((k, i) => keyBuf[i] === k)) {
       keyBuf = [];
-      state.disco = true;
-      constellationScale.parentElement.querySelector('.constellation-inner').style.animation = 'discoHue 1.1s linear infinite';
+      constellationInner.style.animation = 'discoHue 1.1s linear infinite';
       clearTimeout(timers.disco);
       timers.disco = setTimeout(() => {
-        state.disco = false;
-        constellationScale.parentElement.querySelector('.constellation-inner').style.animation = 'none';
+        constellationInner.style.animation = '';
       }, 10000);
       unlockAch('konami', "Besides, i'm the Strongest", 'Throughout heaven and earth, I alone am the honored one');
     }
@@ -1408,8 +1496,8 @@
     }
   }
 
-  function onContextMenu(e) {
-    e.preventDefault();
+  // The browser's own menu still opens: people use it to copy and open links.
+  function onContextMenu() {
     rcCount++;
     clearTimeout(timers.rc);
     timers.rc = setTimeout(() => { rcCount = 0; }, 2500);
@@ -1430,7 +1518,7 @@
   // ---------------------------------------------------------------------
   // Wire up
   // ---------------------------------------------------------------------
-  document.getElementById('screenProfile').addEventListener('click', deselect);
+  screenProfile.addEventListener('click', deselect);
   nameHeading.addEventListener('click', (e) => { e.stopPropagation(); nameClick(); });
   openProjectsLink.addEventListener('click', openProjects);
   closeProjectsBtn.addEventListener('click', closeProjects);
@@ -1445,12 +1533,19 @@
 
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('contextmenu', onContextMenu);
-  timers.devtools = setInterval(checkDevtools, 1600);
+  stage.addEventListener('pointerdown', skipBoot);
   ['mousemove', 'mousedown', 'keydown', 'touchstart', 'wheel'].forEach((ev) => window.addEventListener(ev, resetIdle, { passive: true }));
-  window.addEventListener('resize', updateResponsive);
+  let resizeFrame = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(updateResponsive);
+  });
+  // A hidden tab runs no timers worth keeping; coming back starts the wait again.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) enterIdle();
-    else leaveIdle();
+    clearTimeout(timers.comet);
+    if (document.hidden) return;
+    resetIdle();
+    if (!cometLayer.firstChild) scheduleComet();
   });
 
   // initial render

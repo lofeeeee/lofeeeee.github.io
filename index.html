@@ -20,34 +20,42 @@
 <meta name="twitter:title" content="Lofee · Star System">
 <meta name="twitter:description" content="IT generalist, support at heart. Four galaxies hold the stack.">
 <meta name="twitter:image" content="https://lofeeeee.github.io/og.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/spacegrotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jetbrainsmono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="anime.min.js" defer></script>
+<script src="app.js" defer></script>
 </head>
 <body>
+<noscript>
+  <div class="noscript">
+    <h1>Lofee (Marco Antonio)</h1>
+    <p>IT generalist and support specialist in Jakarta. I keep systems, servers, and people running, and go fullstack when the job calls for it.</p>
+    <p><a href="https://github.com/lofeeeee/">GitHub</a> · <a href="https://www.linkedin.com/in/marco-antonio-n/">LinkedIn</a></p>
+  </div>
+</noscript>
 
 <div class="stage" id="stage" data-phase="">
 
   <!-- ============ LANDING ============ -->
-  <div class="screen s-landing" style="display:flex; align-items:center; justify-content:center;">
+  <div class="screen s-landing" id="screenLanding" aria-hidden="true" style="display:flex; align-items:center; justify-content:center;">
     <div class="bootlog" id="bootLog"></div>
+    <div class="boothint" id="bootHint">[ press any key or tap to skip ]</div>
     <div class="ringwrap" id="ringWrap">
-      <svg class="gpu-anim" viewBox="0 0 200 200" style="position:absolute; inset:0; width:100%; height:100%; animation:spin 26s linear infinite;">
+      <svg viewBox="0 0 200 200" style="position:absolute; inset:0; width:100%; height:100%; animation:spin 26s linear infinite;">
         <circle cx="100" cy="100" r="94" fill="none" stroke="#3a3a3e" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0.1 6.5"></circle>
       </svg>
-      <svg class="loaderfast gpu-anim" viewBox="0 0 200 200" style="position:absolute; inset:0; margin:auto; width:86.4%; height:86.4%; animation:spinRev 12s linear infinite;">
+      <svg class="loaderfast" viewBox="0 0 200 200" style="position:absolute; inset:0; margin:auto; width:86.4%; height:86.4%; animation:spinRev 12s linear infinite;">
         <circle cx="100" cy="100" r="80" fill="none" stroke="#cfcfd4" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 10.4"></circle>
       </svg>
-      <svg class="loaderfast gpu-anim" viewBox="0 0 200 200" style="position:absolute; inset:0; margin:auto; width:68.2%; height:68.2%; animation:spin 8s linear infinite;">
+      <svg class="loaderfast" viewBox="0 0 200 200" style="position:absolute; inset:0; margin:auto; width:68.2%; height:68.2%; animation:spin 8s linear infinite;">
         <circle cx="100" cy="100" r="62" fill="none" stroke="#6a6a70" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0.1 8.1"></circle>
       </svg>
     </div>
   </div>
 
   <!-- ============ PROFILE ============ -->
-  <div class="screen s-profile" id="screenProfile">
-    <div class="bgtint" id="bgTint" style="opacity:0; transition:opacity .6s ease;"></div>
+  <main class="screen s-profile" id="screenProfile">
     <div class="bgtint" id="bgTint-fe" style="opacity:0; transition:opacity .6s ease; background:radial-gradient(circle at 50% 52%, rgba(25,195,230,.13) 0%, rgba(5,5,6,0) 58%);"></div>
     <div class="bgtint" id="bgTint-be" style="opacity:0; transition:opacity .6s ease; background:radial-gradient(circle at 50% 52%, rgba(240,50,155,.12) 0%, rgba(5,5,6,0) 58%);"></div>
     <div class="bgtint" id="bgTint-sp" style="opacity:0; transition:opacity .6s ease; background:radial-gradient(circle at 50% 52%, rgba(255,210,30,.11) 0%, rgba(5,5,6,0) 58%);"></div>
@@ -63,16 +71,16 @@
         <div style="width:34px; height:1px; background:linear-gradient(90deg, #8a8a92, rgba(138,138,146,0));"></div>
         <div class="kicker">Generalist // Portfolio</div>
       </div>
-      <h1 class="nameheading" id="nameHeading"><span id="nameText"></span><span class="cursor">_</span></h1>
+      <h1 class="nameheading" id="nameHeading" aria-label="Lofee"><span id="nameText" aria-hidden="true"></span><span class="cursor" aria-hidden="true">_</span></h1>
       <p class="intro" id="introText">IT generalist, support at heart. I keep systems, servers, and people running, and go fullstack when the job calls for it. Four galaxies hold my stack.</p>
     </div>
 
     <!-- links -->
-    <div class="links rise d4" style="position:absolute; top:var(--link-top); left:var(--link-left); z-index:6;">
-      <a href="#" id="openProjectsLink">PROJECTS&nbsp;▤</a>
-      <a href="https://github.com/lofeeeee/" target="_blank">GITHUB&nbsp;↗</a>
-      <a href="https://www.linkedin.com/in/marco-antonio-n/" target="_blank">LINKEDIN&nbsp;↗</a>
-    </div>
+    <nav class="links rise d4" aria-label="Links" style="position:absolute; top:var(--link-top); left:var(--link-left); z-index:6;">
+      <button type="button" id="openProjectsLink" aria-haspopup="dialog">PROJECTS&nbsp;<span aria-hidden="true">▤</span></button>
+      <a href="https://github.com/lofeeeee/" target="_blank" rel="noopener">GITHUB&nbsp;<span aria-hidden="true">↗</span></a>
+      <a href="https://www.linkedin.com/in/marco-antonio-n/" target="_blank" rel="noopener">LINKEDIN&nbsp;<span aria-hidden="true">↗</span></a>
+    </nav>
 
     <!-- constellation -->
     <div class="rise d2" id="constellationOuter" style="position:absolute; left:50%; top:var(--orb-top); width:0; height:0; z-index:4; transition:top .4s ease;">
@@ -98,14 +106,14 @@
             <div id="techPlanetsLayer"></div>
             <div id="crystalsLayer"></div>
 
-            <div class="satorbit gpu-anim" id="satOrbit">
-              <div class="satwrap">
+            <div class="satorbit" id="satOrbit">
+              <div class="satwrap" tabindex="0">
                 <div class="bubble">
                   <div class="bt">B.Sc. Information Systems</div>
                   <div class="bd">Bunda Mulia University - Jakarta</div>
                   <div class="arrow"></div>
                 </div>
-                <svg viewBox="0 0 40 24" width="40" height="24">
+                <svg aria-hidden="true" viewBox="0 0 40 24" width="40" height="24">
                   <rect x="15" y="8" width="10" height="8" rx="2" fill="#1a1b22" stroke="#9a9aa2" stroke-width="1"></rect>
                   <rect x="2" y="10" width="10" height="4" rx="1" fill="rgba(25,195,230,.25)" stroke="#6a8a94" stroke-width=".8"></rect>
                   <rect x="28" y="10" width="10" height="4" rx="1" fill="rgba(25,195,230,.25)" stroke="#6a8a94" stroke-width=".8"></rect>
@@ -129,7 +137,7 @@
       <div style="position:absolute; left:38%; top:66%; width:6px; height:6px; border-radius:50%; background:rgba(70,70,84,.22);"></div>
     </div>
 
-    <div class="achtoast" id="achToast" hidden>
+    <div class="achtoast" id="achToast" role="status" hidden>
       <div class="ico"></div>
       <div>
         <div class="title" id="achTitle"></div>
@@ -138,20 +146,25 @@
     </div>
 
     <!-- mission log -->
-    <div class="rise d3" style="position:absolute; left:clamp(18px, 4vw, 56px); bottom:clamp(46px, 9vh, 72px); z-index:5;">
-      <div class="missions-label">Experience</div>
+    <div class="missions rise d3" style="position:absolute; left:clamp(18px, 4vw, 56px); bottom:clamp(46px, 9vh, 72px); z-index:5;">
+      <h2 class="missions-label">Experience</h2>
       <div class="missions-row" id="missionsRow">
         <div class="missions-line"></div>
       </div>
     </div>
 
     <!-- projects terminal overlay -->
+
+    <div class="caption rise d3" id="captionText" style="position:absolute;"></div>
+    <div class="systemtag">lofee@prodnode-01&nbsp;·&nbsp;Linux&nbsp;6.9.4-2-lts&nbsp;x86_64&nbsp;·&nbsp;up&nbsp;99.98%</div>
+  </main>
+
     <div class="projects-overlay" id="projectsOverlay" hidden>
-      <div class="projects-window" id="projectsWindow">
+      <div class="projects-window" id="projectsWindow" role="dialog" aria-modal="true" aria-label="Projects terminal">
         <div class="projects-titlebar">
           <div class="dot"></div><div class="dot"></div><div class="dot"></div>
           <div class="path">lofee@prodnode-01:&nbsp;~/projects</div>
-          <button class="closebtn" id="closeProjectsBtn">✕</button>
+          <button type="button" class="closebtn" id="closeProjectsBtn" aria-label="Close">✕</button>
         </div>
         <div class="termbody" id="termBody">
           <div class="term-cmdline" id="termCmdLine">
@@ -159,19 +172,15 @@
           </div>
           <div class="proj-list" id="projList" hidden></div>
           <div id="termInteractive" hidden>
-            <div id="termHistory"></div>
+            <div id="termHistory" aria-live="polite"></div>
             <div class="term-liveline">
               <span class="term-user">lofee@prodnode-01</span><span class="term-sep">:~$</span>&nbsp;
-              <input id="termInput" type="text" inputmode="text" enterkeyhint="go" spellcheck="false" autocomplete="off">
+              <input id="termInput" type="text" aria-label="Terminal command" autocapitalize="off" inputmode="text" enterkeyhint="go" spellcheck="false" autocomplete="off">
             </div>
           </div>
         </div>
       </div>
     </div>
-
-    <div class="caption rise d3" id="captionText" style="position:absolute;"></div>
-    <div class="systemtag">lofee@prodnode-01&nbsp;·&nbsp;Linux&nbsp;6.9.4-2-lts&nbsp;x86_64&nbsp;·&nbsp;up&nbsp;99.98%</div>
-  </div>
 
   <!-- kernel panic easter egg -->
   <div class="kernelpanic" id="kernelPanic" hidden>
@@ -196,7 +205,5 @@
 
 </div>
 
-<script src="anime.min.js"></script>
-<script src="app.js"></script>
 </body>
 </html>
