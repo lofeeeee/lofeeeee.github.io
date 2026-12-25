@@ -232,7 +232,7 @@ a:hover, .links button:hover { color: #ffffff; text-shadow: 0 0 14px rgba(255,25
 .term-liveline { margin-top:16px; display:flex; align-items:center; gap:0; }
 .term-liveline input { flex:1; min-width:40px; background:none; border:none; outline:none; color:#c8c8cc; padding:0; margin:0; caret-color:#c8c8cc; }
 
-.kernelpanic { position:absolute; inset:0; z-index:30; background:#050506; padding:clamp(16px, 4vw, 40px); font-family:'Liberation Mono','DejaVu Sans Mono','Ubuntu Mono','Courier New', monospace; font-size:clamp(10.5px, 1.5vw, 13.5px); line-height:1.6; color:#c8c8cc; white-space:pre-wrap; overflow:hidden; }
+.kernelpanic { position:absolute; inset:0; z-index:30; background:#050506; padding:clamp(16px, 4vw, 40px); font-family:'Liberation Mono','DejaVu Sans Mono','Ubuntu Mono','Courier New', monospace; font-size:clamp(10.5px, 1.5vw, 13.5px); line-height:1.6; color:#c8c8cc; overflow:hidden; }
 .kernelpanic .red { color:#f87171; }
 
 .saver { position:absolute; inset:0; z-index:28; background:#020203; overflow:hidden; cursor:none; }
@@ -256,6 +256,40 @@ a:hover, .links button:hover { color: #ffffff; text-shadow: 0 0 14px rgba(255,25
    Windows turns this on whenever "Animation effects" is off (common on VMs,
    Windows Server and "best performance" setups), so the slow orbits and spins
    keep running. Only fast, flashing or jumping effects stop. */
+/* ---- power cycle: crash, screen off, screen on ---- */
+
+.kernelpanic { animation: panicIn .32s cubic-bezier(.65,0,.35,1); }
+.kernelpanic > div { animation: panicLine .12s ease-out both; }
+@keyframes panicIn { from { opacity: 0; transform: translateY(-3%) scaleY(1.05); } }
+@keyframes panicLine { from { opacity: 0; } }
+
+.stage[data-tv] { pointer-events: none; }
+.stage[data-tv]::after { content: ''; position: absolute; inset: 0; z-index: 40; background: #eef1f6; opacity: 0; }
+.stage[data-tv="off"] { animation: tvOff .62s both; }
+.stage[data-tv="off"]::after { animation: tvOffLight .62s ease-in-out both; }
+.stage[data-tv="on"] { animation: tvOn .9s both; }
+.stage[data-tv="on"]::after { animation: tvOnLight .9s ease-in-out both; }
+/* The page changes over while dark; its own transitions would show afterwards. */
+.stage[data-tv="off"] :is(.screen, .bootlog, .ringwrap, .rise) { transition: none !important; }
+
+@keyframes tvOff {
+  0%   { transform: scale(1, 1); animation-timing-function: cubic-bezier(.7,0,.3,1); }
+  62%  { transform: scale(1, .005); animation-timing-function: cubic-bezier(.65,0,.35,1); }
+  100% { transform: scale(0, .003); }
+}
+@keyframes tvOffLight { 0% { opacity: 0; } 35% { opacity: .1; } 62%, 100% { opacity: 1; } }
+@keyframes tvOn {
+  0%   { transform: scale(0, .003); animation-timing-function: cubic-bezier(.65,0,.35,1); }
+  32%  { transform: scale(1, .005); animation-timing-function: cubic-bezier(.65,0,.2,1); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes tvOnLight { 0%, 32% { opacity: 1; } 46% { opacity: .2; } 65% { opacity: .05; } 100% { opacity: 0; } }
+
+/* What is left on the glass for a moment after the picture is gone. */
+.tvdot { position: fixed; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: #f4f6fa; box-shadow: 0 0 18px 4px rgba(225,232,245,.45); opacity: 0; pointer-events: none; }
+.stage[data-tv="off"] ~ .tvdot { animation: tvDot .52s .48s cubic-bezier(.45,0,.55,1) both; }
+@keyframes tvDot { 0% { opacity: 0; transform: scale(1.6, .5); } 25% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.2); } }
+
 /* ---- phones ---- */
 
 /* Moving extras need room to be read, so they stay on larger screens. */
@@ -318,8 +352,8 @@ a:hover, .links button:hover { color: #ffffff; text-shadow: 0 0 14px rgba(255,25
   #starsLayer > div, .star-core { animation: none !important; }
   .star-core { opacity: .55 !important; }
   #shootersLayer, #cometLayer, .saver { display: none !important; }
-  .stackpanel { animation: none !important; }
+  .stackpanel, .kernelpanic, .kernelpanic > div { animation: none !important; }
   .s-profile *, .s-landing * { animation-play-state: paused !important; }
-  .screen, .rise, .identity p.intro { transition-duration: .01s !important; transition-delay: 0s !important; }
+  .stage * { transition-duration: .01s !important; transition-delay: 0s !important; }
   .identity .cursor, .term-cursor { animation: none !important; }
 }

@@ -1412,6 +1412,7 @@
   function nameClick() {
     const now = Date.now();
     if (!nameTs || now - nameTs > 4000) { nameTs = now; nameN = 0; }
+    if (state.panicOn) return;
     nameN++;
     if (nameN >= 5) {
       nameN = 0;
@@ -1425,12 +1426,32 @@
       saver.hidden = true;
       projectsOverlay.hidden = true;
       clearTimeout(timers.panic);
-      timers.panic = setTimeout(() => {
-        kernelPanic.hidden = true;
-        state.panicOn = false;
-        reset();
-      }, 2400);
+      timers.panic = setTimeout(powerCycle, 2400);
     }
+  }
+
+  // The crash ends like an old screen losing power: the picture closes to a line,
+  // then a dot, and opens again with the boot log already running. Everything
+  // changes over while the screen is dark. (style.css, "power cycle")
+  const TV_OFF_MS = 620, TV_DARK_MS = 380, TV_ON_MS = 900;
+
+  function powerCycle() {
+    const swap = () => {
+      kernelPanic.hidden = true;
+      state.panicOn = false;
+      reset();
+    };
+    if (reduceMotion.matches) return swap();
+    stage.dataset.tv = 'off';
+    timers.panic = setTimeout(() => {
+      swap();
+      clearInterval(timers.boot); // not a line before the screen is back
+      timers.panic = setTimeout(() => {
+        stage.dataset.tv = 'on';
+        runBoot();
+        timers.panic = setTimeout(() => { delete stage.dataset.tv; }, TV_ON_MS);
+      }, TV_DARK_MS);
+    }, TV_OFF_MS);
   }
 
   // ---------------------------------------------------------------------
@@ -1611,6 +1632,8 @@
   updateResponsive();
   resetIdle();
   document.fonts?.ready.then(updateResponsive); // text heights change with the font
+  // the crash prints line by line
+  [...kernelPanic.children].forEach((el, i) => { /** @type {HTMLElement} */ (el).style.animationDelay = 160 + i * 55 + 'ms'; });
   runBoot();
   scheduleComet();
 })();
