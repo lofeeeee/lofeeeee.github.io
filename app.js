@@ -24,6 +24,8 @@
   const constellationScale = $('constellationScale');
   const constellationInner = /** @type {HTMLElement} */ (constellationScale.parentElement);
   const screenProfile = $('screenProfile');
+  const identity = /** @type {HTMLElement} */ (screenProfile.querySelector('.identity'));
+  const missions = /** @type {HTMLElement} */ (screenProfile.querySelector('.missions'));
   const idleRings = $('idleRings');
   const selRings = $('selRings');
   const techPlanetsLayer = $('techPlanetsLayer');
@@ -35,6 +37,9 @@
   const achTitleEl = $('achTitle');
   const achDescEl = $('achDesc');
   const missionsRow = $('missionsRow');
+  const stackPanel = $('stackPanel');
+  const stackTitle = $('stackTitle');
+  const stackList = $('stackList');
   const openProjectsLink = $('openProjectsLink');
   const projectsOverlay = $('projectsOverlay');
   const projectsWindow = $('projectsWindow');
@@ -423,15 +428,6 @@
     tickBootLog(bootN);
   }
 
-  // Any key, click or tap during the boot goes straight to the page.
-  function skipBoot() {
-    if (stage.dataset.phase !== '') return;
-    clearInterval(timers.boot);
-    clearTimeout(timers.bootEnd);
-    clearTimeout(timers.autoStart);
-    start();
-  }
-
   function runBoot() {
     clearInterval(timers.boot);
     if (reduceMotion.matches) return start();
@@ -742,9 +738,34 @@
       if (tint) tint.style.opacity = isSel ? '1' : '0';
     });
 
+    if (selCat) {
+      stage.dataset.sel = selCat.id;
+      renderStackPanel(selCat);
+    } else {
+      delete stage.dataset.sel;
+    }
+    stackPanel.hidden = !selCat;
+    placeConstellation();
+
     idleRings.style.opacity = sel ? '0' : '1';
     selRings.style.opacity = sel ? '1' : '0';
     captionText.textContent = selCat ? selCat.full : '';
+  }
+
+  /** @param {typeof CATS[number]} cat */
+  function renderStackPanel(cat) {
+    stackTitle.textContent = cat.full;
+    stackTitle.style.color = cat.labelColor;
+    stackList.replaceChildren(...cat.chips.map(([name, , url]) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.cssText = 'background:' + cat.p1 + '; box-shadow:0 0 8px ' + cat.shadow + ';';
+      item.append(dot, String(name));
+      item.addEventListener('click', () => openTech(String(name), String(url)));
+      return item;
+    }));
   }
 
   function swapTo(sel) {
@@ -808,7 +829,12 @@
         '<div class="dot" style="border-color:' + m.dot + '; box-shadow:0 0 8px ' + m.glow + ';"></div>' +
         '<div class="yr">' + escapeHtml(m.yr) + '</div>' +
       '</div>'
-    ).join('');
+    ).join('') +
+      // The satellite carries this on large screens; phones have no room for it.
+      '<div class="wp wp-edu" tabindex="0" role="group" aria-label="Education">' +
+        '<div class="wpcard"><div class="co">B.Sc. Information Systems</div><div class="desc">Bunda Mulia University - Jakarta</div></div>' +
+        '<div class="dot"></div><div class="yr">B.Sc.</div>' +
+      '</div>';
   }
 
   function renderProtostars() {
@@ -862,24 +888,40 @@
   // ---------------------------------------------------------------------
   function updateResponsive() {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const orbScale = Math.min(1, vw / 700, vh / 800);
-    const isMobile = vw < 640;
-    const orbTop = isMobile
-      ? Math.min(Math.round(400 + 0.45 * vw), Math.round(vh * 0.55)) + 'px'
-      : '52%';
-    stage.style.setProperty('--orb-top', orbTop);
-    stage.style.setProperty('--id-top', isMobile ? '58px' : 'clamp(18px, 4.5vh, 48px)');
-    stage.style.setProperty('--link-dir', isMobile ? 'row' : 'column');
-    stage.style.setProperty('--link-gap', isMobile ? '16px' : '10px');
-    stage.style.setProperty('--link-top', isMobile ? '16px' : 'clamp(20px, 5vh, 52px)');
-    stage.style.setProperty('--link-left', isMobile ? '16px' : 'auto');
-    stage.style.setProperty('--kick-max', isMobile ? '62vw' : 'none');
-    constellationScale.style.transform = 'scale(' + orbScale + ')';
-    // The page is scaled down on small screens; its labels are scaled back up.
-    stage.style.setProperty('--label-scale', Math.min(1.7, 1 / orbScale).toFixed(2));
+    // Phones, upright or on their side, get their own layout (style.css, "phones").
+    const compact = vw < 640 ? 'portrait' : vh < 500 ? 'landscape' : '';
+    if (compact) stage.dataset.compact = compact;
+    else delete stage.dataset.compact;
+    placeConstellation();
     placeMissionCards(vw);
     checkDevtools();
     if (stage.dataset.phase === '') rebuildBootLog();
+  }
+
+  // Galaxies reach this far from the centre, label included, before scaling.
+  const ORBIT_REACH = 286;
+
+  function placeConstellation() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const compact = stage.dataset.compact, open = state.selected !== null;
+    let x = vw / 2, y = vh * 0.52, scale = Math.min(1, vw / 700, vh / 800);
+    if (compact === 'portrait') {
+      // The orbit fills the space between the introduction and the timeline.
+      const top = identity.offsetTop + identity.offsetHeight;
+      const bottom = missions.offsetTop;
+      scale = Math.min((vw / 2 - 6) / ORBIT_REACH, (bottom - top) / 2 / ORBIT_REACH, 0.8);
+      y = open ? 136 : (top + bottom) / 2;
+    } else if (compact === 'landscape') {
+      const menu = 40; // the links' row along the top
+      scale = Math.min(((vh - menu) / 2 - 4) / ORBIT_REACH, 0.8);
+      x = vw * (open ? 0.2 : 0.62);
+      y = (vh + menu) / 2;
+    }
+    stage.style.setProperty('--orb-left', Math.round(x) + 'px');
+    stage.style.setProperty('--orb-top', Math.round(y) + 'px');
+    // The scene is scaled down on small screens; its labels are scaled back up.
+    stage.style.setProperty('--label-scale', (compact ? 1.05 / scale : Math.min(1.7, 1 / scale)).toFixed(2));
+    constellationScale.style.transform = 'scale(' + scale.toFixed(3) + ')';
   }
 
   // Cards are centred on their dot; near an edge they shift to stay on screen.
@@ -1083,8 +1125,13 @@
         }
       }
       termInteractive.hidden = false;
-      termInput.focus({ preventScroll: true });
-      termBody.scrollTop = termBody.scrollHeight;
+      // On a phone, focus opens the keyboard over the list: start at the top instead.
+      if (stage.dataset.compact) {
+        termBody.scrollTop = 0;
+      } else {
+        termInput.focus({ preventScroll: true });
+        termBody.scrollTop = termBody.scrollHeight;
+      }
     };
     if (reduceMotion.matches) {
       typedCmdEl.textContent = cmdText;
@@ -1472,7 +1519,6 @@
 
   /** @param {KeyboardEvent} e */
   function onKeyDown(e) {
-    if (!e.ctrlKey && !e.metaKey && !e.altKey) skipBoot();
     if (e.key === 'Escape') {
       if (state.projOpen) closeProjects();
       else deselect();
@@ -1524,7 +1570,13 @@
   closeProjectsBtn.addEventListener('click', closeProjects);
   projectsOverlay.addEventListener('click', closeProjects);
   projectsWindow.addEventListener('click', (e) => e.stopPropagation());
-  termBody.addEventListener('click', (e) => { e.stopPropagation(); termInput.focus(); });
+  termBody.addEventListener('click', (e) => { e.stopPropagation(); if (!stage.dataset.compact) termInput.focus(); });
+  stackPanel.addEventListener('click', (e) => e.stopPropagation());
+  $('stackBack').addEventListener('click', () => {
+    const back = crystalNodes?.btns[CATS.findIndex((c) => c.id === state.selected)];
+    deselect();
+    back?.focus({ preventScroll: true });
+  });
   termInput.addEventListener('keydown', handleTermKey);
   termInput.addEventListener('click', (e) => e.stopPropagation());
   saver.addEventListener('mousemove', wake);
@@ -1533,7 +1585,6 @@
 
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('contextmenu', onContextMenu);
-  stage.addEventListener('pointerdown', skipBoot);
   ['mousemove', 'mousedown', 'keydown', 'touchstart', 'wheel'].forEach((ev) => window.addEventListener(ev, resetIdle, { passive: true }));
   let resizeFrame = 0;
   window.addEventListener('resize', () => {
@@ -1559,6 +1610,7 @@
   checkMoon();
   updateResponsive();
   resetIdle();
+  document.fonts?.ready.then(updateResponsive); // text heights change with the font
   runBoot();
   scheduleComet();
 })();
