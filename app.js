@@ -1431,9 +1431,9 @@
   }
 
   // The crash ends like an old screen losing power: the picture closes to a line,
-  // then a dot, and opens again with the boot log already running. Everything
-  // changes over while the screen is dark. (style.css, "power cycle")
-  const TV_OFF_MS = 620, TV_DARK_MS = 380, TV_ON_MS = 900;
+  // then a dot. The boot log then simply starts over, from its first line.
+  // (style.css, "power cycle")
+  const TV_OFF_MS = 620, TV_DARK_MS = 380;
 
   function powerCycle() {
     const swap = () => {
@@ -1445,11 +1445,10 @@
     stage.dataset.tv = 'off';
     timers.panic = setTimeout(() => {
       swap();
-      clearInterval(timers.boot); // not a line before the screen is back
+      clearInterval(timers.boot); // not a line before the dot is gone
       timers.panic = setTimeout(() => {
-        stage.dataset.tv = 'on';
+        delete stage.dataset.tv;
         runBoot();
-        timers.panic = setTimeout(() => { delete stage.dataset.tv; }, TV_ON_MS);
       }, TV_DARK_MS);
     }, TV_OFF_MS);
   }
@@ -1632,8 +1631,6 @@
   updateResponsive();
   resetIdle();
   document.fonts?.ready.then(updateResponsive); // text heights change with the font
-  // the crash prints line by line
-  [...kernelPanic.children].forEach((el, i) => { /** @type {HTMLElement} */ (el).style.animationDelay = 160 + i * 55 + 'ms'; });
   runBoot();
   scheduleComet();
 })();
